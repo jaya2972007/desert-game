@@ -386,10 +386,21 @@
       floatingTexts.push({ x, y, text, color, alpha: 1, vy: -28 });
     }
 
+    function flashFuelLoss() {
+      fuelEl.style.color = "#ff4d4d";
+      fuelEl.style.transform = "scale(1.18)";
+      fuelEl.style.display = "inline-block";
+      setTimeout(() => {
+        fuelEl.style.color = "#fff7e6";
+        fuelEl.style.transform = "scale(1)";
+      }, 280);
+    }
+
     function chargeFuel(amount, x, y) {
       if (amount <= 0) return;
       fuel -= amount;
       spawnFloatingText(x, y - 24, `-${amount} Fuel`, "#ff6b4a");
+      flashFuelLoss();
       if (fuel <= 0) {
         fuel = 0;
         gameState = "lost";
@@ -539,6 +550,10 @@
         if (waypointIndex >= seg.points.length) {
           if (seg.isFinish) {
             score += fuel * 5;
+            if (hitRocks.size === 0) {
+              score += 100;
+              spawnFloatingText(car.x, car.y - 34, "Clean Run +100!", "#ffd400");
+            }
             gameState = "won";
             if (currentLevel === 1 && !level2Unlocked) {
               level2Unlocked = true;
