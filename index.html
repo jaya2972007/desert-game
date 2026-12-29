@@ -588,13 +588,18 @@
         }
       }
 
-      if (gameState !== "playing") return;
+      if (gameState !== "playing" && gameState !== "choosing") return;
 
       elapsedTime += dt;
       if (currentLevel === 5 && elapsedTime >= 55) {
         elapsedTime = 55;
         gameState = "lost";
         forkPrompt.classList.remove("visible");
+        updateHUD();
+        return;
+      }
+
+      if (gameState === "choosing") {
         updateHUD();
         return;
       }
@@ -630,7 +635,22 @@
       const dy = targetY - car.y;
       const dist = Math.hypot(dx, dy);
 
-      const effectiveSpeed = slowTimer > 0 ? seg.speed * 0.55 : seg.speed;
+      let segSpeed = seg.speed;
+      if (currentLevel === 5) {
+        let totalLen = 0;
+        for (let i = 1; i < seg.points.length; i++) {
+          totalLen += Math.hypot(seg.points[i].x - seg.points[i - 1].x, seg.points[i].y - seg.points[i - 1].y);
+        }
+        if (seg.type === "sand") {
+          segSpeed = totalLen / 18;
+        } else if (
+          (currentSegmentKey === "fork2_rock" && shortcut2Unlocked) ||
+          (currentSegmentKey === "fork3_rock" && shortcut3Unlocked)
+        ) {
+          segSpeed = totalLen / 10;
+        }
+      }
+      const effectiveSpeed = slowTimer > 0 ? segSpeed * 0.55 : segSpeed;
 
       if (dist > 0.5) {
         car.angle = Math.atan2(dy, dx);
