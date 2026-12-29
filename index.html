@@ -553,7 +553,7 @@
     function updateHUD() {
       scoreEl.textContent = Math.floor(score);
       timerEl.textContent = currentLevel === 5
-        ? `${elapsedTime.toFixed(1)}s / 55s`
+        ? `${Math.max(0, 55 - elapsedTime).toFixed(1)}s left`
         : `${elapsedTime.toFixed(1)}s`;
       fuelEl.textContent = Math.max(0, fuel);
       fuelBarEl.style.width = ((Math.max(0, fuel) / getInitialFuel()) * 100) + "%";
@@ -750,6 +750,21 @@
         ctx.font = "bold 13px Segoe UI, sans-serif";
         ctx.textAlign = "center";
         ctx.fillText(storm ? "STORM (+3 Exposed)" : "CLEAR SKY", 86, 33);
+
+        // Setting sun & dusk darkening in Level 5
+        if (currentLevel === 5) {
+          const progress = Math.min(1, elapsedTime / 55);
+          const sunY = 24 + progress * 52;
+          ctx.fillStyle = progress > 0.75 ? "#ff6b35" : "#ffd166";
+          ctx.beginPath();
+          ctx.arc(W - 56, sunY, 18, 0, Math.PI * 2);
+          ctx.fill();
+
+          if (progress > 0.5) {
+            ctx.fillStyle = `rgba(18, 10, 28, ${(progress - 0.5) * 0.55})`;
+            ctx.fillRect(0, 0, W, H);
+          }
+        }
         return;
       }
 
@@ -902,6 +917,21 @@
         ctx.font = "bold 13px Segoe UI, sans-serif";
         ctx.textAlign = "center";
         ctx.fillText(storm ? "STORM (+3 Exposed)" : "CLEAR SKY", 86, 33);
+
+        // Setting sun & dusk darkening in Level 5
+        if (currentLevel === 5) {
+          const progress = Math.min(1, elapsedTime / 55);
+          const sunY = 24 + progress * 52;
+          ctx.fillStyle = progress > 0.75 ? "#ff6b35" : "#ffd166";
+          ctx.beginPath();
+          ctx.arc(W - 56, sunY, 18, 0, Math.PI * 2);
+          ctx.fill();
+
+          if (progress > 0.5) {
+            ctx.fillStyle = `rgba(18, 10, 28, ${(progress - 0.5) * 0.55})`;
+            ctx.fillRect(0, 0, W, H);
+          }
+        }
         return;
       }
 
@@ -1147,6 +1177,21 @@
         ctx.font = "bold 13px Segoe UI, sans-serif";
         ctx.textAlign = "center";
         ctx.fillText(storm ? "STORM (+3 Exposed)" : "CLEAR SKY", 86, 33);
+
+        // Setting sun & dusk darkening in Level 5
+        if (currentLevel === 5) {
+          const progress = Math.min(1, elapsedTime / 55);
+          const sunY = 24 + progress * 52;
+          ctx.fillStyle = progress > 0.75 ? "#ff6b35" : "#ffd166";
+          ctx.beginPath();
+          ctx.arc(W - 56, sunY, 18, 0, Math.PI * 2);
+          ctx.fill();
+
+          if (progress > 0.5) {
+            ctx.fillStyle = `rgba(18, 10, 28, ${(progress - 0.5) * 0.55})`;
+            ctx.fillRect(0, 0, W, H);
+          }
+        }
         return;
       }
 
