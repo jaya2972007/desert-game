@@ -497,7 +497,7 @@
     }
 
     function isStormActive() {
-      if (currentLevel !== 4) return false;
+      if (currentLevel < 4) return false;
       return (elapsedTime % 13) >= 8;
     }
 
@@ -510,7 +510,7 @@
       let cost = seg.fuelCost;
       if (currentLevel === 3 && ((key === "fork2_rock" && shortcut2Unlocked) || (key === "fork3_rock" && shortcut3Unlocked))) {
         cost = 14;
-      } else if (currentLevel === 4 && seg.type === "rock") {
+      } else if (currentLevel >= 4 && seg.type === "rock") {
         cost = lockedRockCost;
       }
       chargeFuel(cost, startPt.x, startPt.y);
@@ -552,7 +552,9 @@
 
     function updateHUD() {
       scoreEl.textContent = Math.floor(score);
-      timerEl.textContent = elapsedTime.toFixed(1) + "s";
+      timerEl.textContent = currentLevel === 5
+        ? `${elapsedTime.toFixed(1)}s / 55s`
+        : `${elapsedTime.toFixed(1)}s`;
       fuelEl.textContent = Math.max(0, fuel);
       fuelBarEl.style.width = ((Math.max(0, fuel) / getInitialFuel()) * 100) + "%";
     }
@@ -589,6 +591,13 @@
       if (gameState !== "playing") return;
 
       elapsedTime += dt;
+      if (currentLevel === 5 && elapsedTime >= 55) {
+        elapsedTime = 55;
+        gameState = "lost";
+        forkPrompt.classList.remove("visible");
+        updateHUD();
+        return;
+      }
       if (slowTimer > 0) slowTimer = Math.max(0, slowTimer - dt);
 
       // Wind push on exposed fast roads in Level 4
@@ -639,8 +648,8 @@
         }
       }
 
-      // Check drive-over pads on Level 3's first two cheap (sand) roads
-      if (currentLevel === 3) {
+      // Check drive-over pads on Level 3 & Level 5's first two cheap (sand) roads
+      if (currentLevel === 3 || currentLevel === 5) {
         if (!pad1Triggered && currentSegmentKey === "fork1_sand" && Math.hypot(car.x - 230, car.y - 155) < 22) {
           pad1Triggered = true;
           shortcut2Unlocked = true;
@@ -696,7 +705,7 @@
         }
       }
 
-      if (currentLevel === 4) {
+      if (currentLevel >= 4) {
         const storm = isStormActive();
         // Wind corridor background
         ctx.fillStyle = storm ? "#a87948" : "#cfa068";
@@ -781,16 +790,18 @@
             activeFork = seg.nextFork;
             gameState = "choosing";
             const sandCost = currentLevel >= 3 ? 14 : 20;
-            const rockCost = currentLevel === 3
-              ? ((activeFork === 2 && shortcut2Unlocked) || (activeFork === 3 && shortcut3Unlocked) ? 14 : 20)
-              : currentLevel === 4 ? (isStormActive() ? 23 : 20) : 30;
+            const hasShortcut = (currentLevel === 3 || currentLevel === 5) &&
+              ((activeFork === 2 && shortcut2Unlocked) || (activeFork === 3 && shortcut3Unlocked));
+            const rockCost = hasShortcut
+              ? 14
+              : currentLevel >= 4 ? (isStormActive() ? 23 : 20) : currentLevel === 3 ? 20 : 30;
             lockedRockCost = rockCost;
-            chooseSandBtn.textContent = currentLevel === 4
+            chooseSandBtn.textContent = currentLevel >= 4
               ? `[A] Sheltered Lane (-${sandCost} Fuel)`
               : `[A] Slow Sand (-${sandCost} Fuel)`;
-            chooseRockBtn.textContent = (currentLevel === 3 && rockCost === 14)
+            chooseRockBtn.textContent = hasShortcut
               ? `[D] Fast Shortcut (-14 Fuel)`
-              : currentLevel === 4
+              : currentLevel >= 4
               ? `[D] Exposed Fast (-${rockCost} Fuel)`
               : `[D] Fast Rock (-${rockCost} Fuel)`;
             forkPrompt.classList.add("visible");
@@ -846,7 +857,7 @@
         }
       }
 
-      if (currentLevel === 4) {
+      if (currentLevel >= 4) {
         const storm = isStormActive();
         // Wind corridor background
         ctx.fillStyle = storm ? "#a87948" : "#cfa068";
@@ -1091,7 +1102,7 @@
         }
       }
 
-      if (currentLevel === 4) {
+      if (currentLevel >= 4) {
         const storm = isStormActive();
         // Wind corridor background
         ctx.fillStyle = storm ? "#a87948" : "#cfa068";
@@ -1119,7 +1130,7 @@
         return;
       }
 
-      if (currentLevel === 2) {
+      if (currentLevel === 2 || currentLevel === 5) {
         for (const rock of level2CanyonRocks) {
           ctx.fillStyle = "#5c4a3e";
           ctx.beginPath();
@@ -1211,7 +1222,8 @@
       ctx.textAlign = "center";
       ctx.fillStyle = gameState === "won" ? "#ffd400" : "#ff6b4a";
       ctx.font = "bold 44px Segoe UI, sans-serif";
-      ctx.fillText(gameState === "won" ? "FINISH!" : "STRANDED! OUT OF FUEL", W / 2, H / 2 - 36);
+      const loseText = (currentLevel === 5 && elapsedTime >= 55) ? "TIME'S UP! (55s)" : "STRANDED! OUT OF FUEL";
+      ctx.fillText(gameState === "won" ? "FINISH!" : loseText, W / 2, H / 2 - 36);
 
       ctx.fillStyle = "#fff7e6";
       ctx.font = "20px Segoe UI, sans-serif";
