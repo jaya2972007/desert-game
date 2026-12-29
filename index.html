@@ -509,7 +509,7 @@
     }
 
     function getInitialFuel() {
-      return currentLevel === 3 ? 52 : INITIAL_FUEL;
+      return currentLevel >= 3 ? 52 : INITIAL_FUEL;
     }
 
     function resetGame() {
@@ -579,6 +579,11 @@
 
       elapsedTime += dt;
       if (slowTimer > 0) slowTimer = Math.max(0, slowTimer - dt);
+
+      // Wind push on exposed fast roads in Level 4
+      if (currentLevel === 4 && seg.type === "rock") {
+        lateralOffset = Math.min(22, lateralOffset + 14 * dt);
+      }
 
       // Lateral steering within the branch using Arrow keys
       const steerSpeed = 95;
@@ -680,6 +685,23 @@
         }
       }
 
+      if (currentLevel === 4) {
+        // Wind corridor background
+        ctx.fillStyle = "#cfa068";
+        ctx.fillRect(0, 0, W, H);
+
+        // Wind streaks across exposed lower half
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.35)";
+        ctx.lineWidth = 2;
+        for (let y = 340; y < H - 30; y += 38) {
+          ctx.beginPath();
+          ctx.moveTo(40, y);
+          ctx.lineTo(W - 40, y - 12);
+          ctx.stroke();
+        }
+        return;
+      }
+
       if (currentLevel === 2) {
         level2CanyonRocks.forEach((rock, idx) => {
           if (hitRocks.has(idx)) return;
@@ -729,13 +751,17 @@
           } else if (seg.nextFork) {
             activeFork = seg.nextFork;
             gameState = "choosing";
-            const sandCost = currentLevel === 3 ? 14 : 20;
+            const sandCost = currentLevel >= 3 ? 14 : 20;
             const rockCost = currentLevel === 3
               ? ((activeFork === 2 && shortcut2Unlocked) || (activeFork === 3 && shortcut3Unlocked) ? 14 : 20)
-              : 30;
-            chooseSandBtn.textContent = `[A] Slow Sand (-${sandCost} Fuel)`;
+              : currentLevel === 4 ? 20 : 30;
+            chooseSandBtn.textContent = currentLevel === 4
+              ? `[A] Sheltered Lane (-${sandCost} Fuel)`
+              : `[A] Slow Sand (-${sandCost} Fuel)`;
             chooseRockBtn.textContent = (currentLevel === 3 && rockCost === 14)
               ? `[D] Fast Shortcut (-14 Fuel)`
+              : currentLevel === 4
+              ? `[D] Exposed Fast (-${rockCost} Fuel)`
               : `[D] Fast Rock (-${rockCost} Fuel)`;
             forkPrompt.classList.add("visible");
           } else if (seg.nextSegment) {
@@ -788,6 +814,23 @@
           ctx.textAlign = "center";
           ctx.fillText(gate.symbol, gate.x, gate.y - 21);
         }
+      }
+
+      if (currentLevel === 4) {
+        // Wind corridor background
+        ctx.fillStyle = "#cfa068";
+        ctx.fillRect(0, 0, W, H);
+
+        // Wind streaks across exposed lower half
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.35)";
+        ctx.lineWidth = 2;
+        for (let y = 340; y < H - 30; y += 38) {
+          ctx.beginPath();
+          ctx.moveTo(40, y);
+          ctx.lineTo(W - 40, y - 12);
+          ctx.stroke();
+        }
+        return;
       }
 
       if (currentLevel === 2) {
@@ -902,7 +945,7 @@
       ctx.font = "bold 12px Segoe UI, sans-serif";
       ctx.textAlign = "center";
 
-      if (currentLevel === 3) {
+      if (currentLevel >= 3) {
         ctx.fillStyle = "#fff7e6";
         ctx.fillText("Shared (-4)", 90, 265);
         ctx.fillText("Shared (0)", 360, 265);
@@ -910,14 +953,16 @@
         ctx.fillText("Shared (0)", 878, 265);
 
         ctx.fillStyle = "#4a2e00";
-        ctx.fillText("Sand (-14)", 230, 125);
-        ctx.fillText("Sand (-14)", 490, 110);
-        ctx.fillText("Sand (-14)", 750, 125);
+        const sandLabel = currentLevel === 4 ? "Sheltered (-14)" : "Sand (-14)";
+        const rockLabel = currentLevel === 4 ? "Exposed (-20)" : "Rock (-20)";
+        ctx.fillText(sandLabel, 230, 125);
+        ctx.fillText(sandLabel, 490, 110);
+        ctx.fillText(sandLabel, 750, 125);
 
         ctx.fillStyle = "#1f1f1f";
-        ctx.fillText("Rock (-20)", 230, 485);
-        ctx.fillText("Rock (-20)", 490, 500);
-        ctx.fillText("Rock (-20)", 750, 485);
+        ctx.fillText(rockLabel, 230, 485);
+        ctx.fillText(rockLabel, 490, 500);
+        ctx.fillText(rockLabel, 750, 485);
         return;
       }
 
@@ -1003,6 +1048,23 @@
           ctx.textAlign = "center";
           ctx.fillText(gate.symbol, gate.x, gate.y - 21);
         }
+      }
+
+      if (currentLevel === 4) {
+        // Wind corridor background
+        ctx.fillStyle = "#cfa068";
+        ctx.fillRect(0, 0, W, H);
+
+        // Wind streaks across exposed lower half
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.35)";
+        ctx.lineWidth = 2;
+        for (let y = 340; y < H - 30; y += 38) {
+          ctx.beginPath();
+          ctx.moveTo(40, y);
+          ctx.lineTo(W - 40, y - 12);
+          ctx.stroke();
+        }
+        return;
       }
 
       if (currentLevel === 2) {
