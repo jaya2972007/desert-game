@@ -374,6 +374,13 @@
     let dustParticles = [];
     let floatingTexts = [];
     let lastTimestamp = 0;
+    let lateralOffset = 0;
+    let slowTimer = 0;
+    let hitRocks = new Set();
+    const steerKeys = {};
+    let isDragging = false;
+    let dragStartY = 0;
+    let dragStartOffset = 0;
 
     function spawnFloatingText(x, y, text, color) {
       floatingTexts.push({ x, y, text, color, alpha: 1, vy: -28 });
@@ -394,6 +401,7 @@
     function enterSegment(key) {
       currentSegmentKey = key;
       waypointIndex = 1;
+      lateralOffset = 0;
       const seg = segments[key];
       const startPt = seg.points[0];
       chargeFuel(seg.fuelCost, startPt.x, startPt.y);
@@ -417,6 +425,9 @@
       activeFork = null;
       dustParticles = [];
       floatingTexts = [];
+      lateralOffset = 0;
+      slowTimer = 0;
+      hitRocks = new Set();
       forkPrompt.classList.remove("visible");
       enterSegment("shared1");
       updateHUD();
@@ -463,16 +474,38 @@
       if (gameState !== "playing") return;
 
       elapsedTime += dt;
+      if (slowTimer > 0) slowTimer = Math.max(0, slowTimer - dt);
+
+      // Lateral steering within the branch using Arrow keys
+      const steerSpeed = 95;
+      if (steerKeys["ArrowUp"] || steerKeys["ArrowLeft"]) {
+        lateralOffset = Math.max(-22, lateralOffset - steerSpeed * dt);
+      }
+      if (steerKeys["ArrowDown"] || steerKeys["ArrowRight"]) {
+        lateralOffset = Math.min(22, lateralOffset + steerSpeed * dt);
+      }
 
       const seg = segments[currentSegmentKey];
+      const prevPt = seg.points[waypointIndex - 1];
       const target = seg.points[waypointIndex];
-      const dx = target.x - car.x;
-      const dy = target.y - car.y;
+      const segDx = target.x - prevPt.x;
+      const segDy = target.y - prevPt.y;
+      const segLen = Math.hypot(segDx, segDy) || 1;
+      // Perpendicular normal for lateral offset
+      const nx = -segDy / segLen;
+      const ny = segDx / segLen;
+
+      const targetX = target.x + nx * lateralOffset;
+      const targetY = target.y + ny * lateralOffset;
+      const dx = targetX - car.x;
+      const dy = targetY - car.y;
       const dist = Math.hypot(dx, dy);
+
+      const effectiveSpeed = slowTimer > 0 ? seg.speed * 0.55 : seg.speed;
 
       if (dist > 0.5) {
         car.angle = Math.atan2(dy, dx);
-        const step = Math.min(dist, seg.speed * dt);
+        const step = Math.min(dist, effectiveSpeed * dt);
         car.x += (dx / dist) * step;
         car.y += (dy / dist) * step;
 
@@ -484,6 +517,18 @@
             alpha: 0.65
           });
         }
+      }
+
+      // Check rock collisions (once per rock contact: -3 fuel & slow car)
+      if (currentLevel === 2) {
+        level2CanyonRocks.forEach((rock, idx) => {
+          if (hitRocks.has(idx)) return;
+          if (Math.hypot(car.x - rock.x, car.y - rock.y) < rock.rx + 10) {
+            hitRocks.add(idx);
+            slowTimer = 1.2;
+            chargeFuel(3, car.x, car.y);
+          }
+        });
       }
 
       if (dist <= 3) {
@@ -803,6 +848,10 @@
     }
 
     window.addEventListener("keydown", (e) => {
+      steerKeys[e.code] = true;
+      if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.code)) {
+        e.preventDefault();
+      }
       if (e.code === "KeyR") {
         resetGame();
       } else if (e.code === "KeyA") {
@@ -810,6 +859,26 @@
       } else if (e.code === "KeyD") {
         chooseBranch("rock");
       }
+    });
+
+    window.addEventListener("keyup", (e) => {
+      steerKeys[e.code] = false;
+    });
+
+    // Drag to steer within each branch
+    canvas.addEventListener("pointerdown", (e) => {
+      if (gameState !== "playing") return;
+      isDragging = true;
+      dragStartY = e.clientY;
+      dragStartOffset = lateralOffset;
+    });
+    window.addEventListener("pointermove", (e) => {
+      if (!isDragging || gameState !== "playing") return;
+      const deltaY = e.clientY - dragStartY;
+      lateralOffset = Math.max(-22, Math.min(22, dragStartOffset + deltaY * 0.4));
+    });
+    window.addEventListener("pointerup", () => {
+      isDragging = false;
     });
 
     // Tap/click on upper half (Slow Sand) or lower half (Fast Rock) of canvas at a fork
