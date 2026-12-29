@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Desert Rally</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      background: #2b1d12;
+      color: #fff7e6;
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      overflow: hidden;
+      user-select: none;
+    }
+    .game-wrapper {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    .hud {
+      width: 960px;
+      max-width: 96vw;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(36, 22, 12, 0.92);
+      border: 2px solid #d99b43;
+      border-radius: 10px;
+      padding: 10px 16px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+    }
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 22px;
+      font-size: 16px;
+      font-weight: 600;
+    }
+    .hud-item span.label {
+      color: #e6b873;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      display: block;
+    }
+    .hud-item span.value {
+      font-size: 20px;
+      font-variant-numeric: tabular-nums;
+      color: #fff7e6;
+    }
+    .fuel-bar-wrap {
+      width: 120px;
+      height: 10px;
+      background: #4a3320;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 4px;
+      border: 1px solid #8c6239;
+    }
+    .fuel-bar-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #e74c3c, #f39c12, #2ecc71);
+      transition: width 0.08s linear;
+    }
+    button#restartBtn {
+      background: #f5b922;
+      color: #2b1d12;
+      border: none;
+      border-radius: 8px;
+      padding: 9px 18px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.1s ease, background 0.15s ease;
+    }
+    button#restartBtn:hover {
+      background: #ffd24d;
+      transform: translateY(-1px);
+    }
+    button#restartBtn:active {
+      transform: translateY(1px);
+    }
+    canvas {
+      display: block;
+      width: 960px;
+      height: 600px;
+      max-width: 96vw;
+      max-height: 78vh;
+      border: 3px solid #d99b43;
+      border-radius: 12px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
+      background: #e3b778;
+    }
+    .controls-hint {
+      font-size: 13px;
+      color: #d9b88c;
+      opacity: 0.9;
+    }
+  </style>
+</head>
+<body>
+  <div class="game-wrapper">
+    <div class="hud">
+      <div class="hud-group">
+        <div class="hud-item">
+          <span class="label">Score</span>
+          <span class="value" id="scoreVal">0</span>
+        </div>
+        <div class="hud-item">
+          <span class="label">Timer</span>
+          <span class="value" id="timerVal">0.0s</span>
+        </div>
+        <div class="hud-item">
+          <span class="label">Fuel</span>
+          <span class="value" id="fuelVal">60</span>
+          <div class="fuel-bar-wrap">
+            <div class="fuel-bar-fill" id="fuelBar"></div>
+          </div>
+        </div>
+      </div>
+      <button id="restartBtn" type="button">Restart (R)</button>
+    </div>
+
+    <canvas id="gameCanvas" width="960" height="600"></canvas>
+    <div class="controls-hint">
+      Use <strong>Arrow Keys</strong> or <strong>WASD</strong> to drive the yellow car through the desert forks to the finish line.
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+
+    const scoreEl = document.getElementById("scoreVal");
+    const timerEl = document.getElementById("timerVal");
+    const fuelEl = document.getElementById("fuelVal");
+    const fuelBarEl = document.getElementById("fuelBar");
+    const restartBtn = document.getElementById("restartBtn");
+
+    const W = canvas.width;
+    const H = canvas.height;
+    const INITIAL_FUEL = 60;
+
+    // Road segments:
+    // Start -> Fork 1 (splits into Upper & Lower) -> Merge -> Fork 2 (splits into Upper & Lower) -> Merge -> Finish Line
+    const ROAD_WIDTH = 56;
+    const roadSegments = [
+      // Entry straight
+      [{ x: 50, y: 300 }, { x: 185, y: 300 }],
+      // Fork 1 - Upper branch
+      [{ x: 185, y: 300 }, { x: 265, y: 155 }, { x: 385, y: 155 }, { x: 455, y: 300 }],
+      // Fork 1 - Lower branch
+      [{ x: 185, y: 300 }, { x: 265, y: 445 }, { x: 385, y: 445 }, { x: 455, y: 300 }],
+      // Middle connector
+      [{ x: 455, y: 300 }, { x: 520, y: 300 }],
+      // Fork 2 - Upper branch
+      [{ x: 520, y: 300 }, { x: 605, y: 135 }, { x: 745, y: 135 }, { x: 820, y: 300 }],
+      // Fork 2 - Lower branch
+      [{ x: 520, y: 300 }, { x: 605, y: 465 }, { x: 745, y: 465 }, { x: 820, y: 300 }],
+      // Final straight to finish line
+      [{ x: 820, y: 300 }, { x: 920, y: 300 }]
+    ];
+
+    const finishLine = { x: 890, y: 300, width: 18, height: 64 };
+
+    // Static desert scenery (rocks & cacti) placed away from the road
+    const cacti = [
+      { x: 110, y: 110, r: 14 },
+      { x: 325, y: 70, r: 16 },
+      { x: 325, y: 300, r: 15 },
+      { x: 325, y: 535, r: 14 },
+      { x: 675, y: 60, r: 15 },
+      { x: 675, y: 300, r: 16 },
+      { x: 675, y: 540, r: 14 },
+      { x: 880, y: 120, r: 15 },
+      { x: 880, y: 485, r: 15 }
+    ];
+
+    const rocks = [
+      { x: 95, y: 470, rx: 22, ry: 15 },
+      { x: 485, y: 115, rx: 18, ry: 13 },
+      { x: 485, y: 485, rx: 20, ry: 14 },
+      { x: 140, y: 205, rx: 14, ry: 10 },
+      { x: 855, y: 200, rx: 15, ry: 11 }
+    ];
+
+    // Bonus checkpoints on the forks
+    let checkpoints = [];
+
+    const keys = {};
+    let car;
+    let fuel;
+    let score;
+    let elapsedTime;
+    let gameState; // "playing" | "won" | "lost"
+    let dustParticles = [];
+    let lastTimestamp = 0;
+
+    function resetGame() {
+      car = {
+        x: 78,
+        y: 300,
+        angle: 0,
+        speed: 0,
+        maxSpeed: 230,
+        accel: 260,
+        friction: 140,
+        turnSpeed: 3.2,
+        width: 30,
+        height: 16
+      };
+      fuel = INITIAL_FUEL;
+      score = 0;
+      elapsedTime = 0;
+      gameState = "playing";
+      dustParticles = [];
+      checkpoints = [
+        { x: 325, y: 155, collected: false, points: 100 },
+        { x: 325, y: 445, collected: false, points: 100 },
+        { x: 675, y: 135, collected: false, points: 150 },
+        { x: 675, y: 465, collected: false, points: 150 }
+      ];
+      updateHUD();
+    }
+
+    function updateHUD() {
+      scoreEl.textContent = Math.floor(score);
+      timerEl.textContent = elapsedTime.toFixed(1) + "s";
+      const displayFuel = Math.max(0, fuel);
+      fuelEl.textContent = displayFuel.toFixed(1);
+      fuelBarEl.style.width = ((displayFuel / INITIAL_FUEL) * 100) + "%";
+    }
+
+    function distToSegment(px, py, x1, y1, x2, y2) {
+      const dx = x2 - x1;
+      const dy = y2 - y1;
+      const lenSq = dx * dx + dy * dy;
+      if (lenSq === 0) return Math.hypot(px - x1, py - y1);
+      let t = ((px - x1) * dx + (py - y1) * dy) / lenSq;
+      t = Math.max(0, Math.min(1, t));
+      return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+    }
+
+    function isOnRoad(x, y) {
+      const half = ROAD_WIDTH / 2;
+      for (const seg of roadSegments) {
+        for (let i = 0; i < seg.length - 1; i++) {
+          if (distToSegment(x, y, seg[i].x, seg[i].y, seg[i + 1].x, seg[i + 1].y) <= half) {
+            return true;
+          }
+        }
+      }
+      return false;
+    }
+
+    function update(dt) {
+      if (gameState !== "playing") return;
+
+      elapsedTime += dt;
+
+      const forward = keys["ArrowUp"] || keys["KeyW"];
+      const backward = keys["ArrowDown"] || keys["KeyS"];
+      const left = keys["ArrowLeft"] || keys["KeyA"];
+      const right = keys["ArrowRight"] || keys["KeyD"];
+
+      // Acceleration & braking
+      if (forward && fuel > 0) {
+        car.speed += car.accel * dt;
+      } else if (backward && fuel > 0) {
+        car.speed -= car.accel * 0.7 * dt;
+      } else {
+        if (car.speed > 0) {
+          car.speed = Math.max(0, car.speed - car.friction * dt);
+        } else if (car.speed < 0) {
+          car.speed = Math.min(0, car.speed + car.friction * dt);
+        }
+      }
+
+      const onRoad = isOnRoad(car.x, car.y);
+      const effectiveMax = onRoad ? car.maxSpeed : car.maxSpeed * 0.55;
+      car.speed = Math.max(-effectiveMax * 0.5, Math.min(effectiveMax, car.speed));
+
+      // Steering (only when moving)
+      if (Math.abs(car.speed) > 8) {
+        const dir = car.speed >= 0 ? 1 : -1;
+        if (left) car.angle -= car.turnSpeed * dir * dt;
+        if (right) car.angle += car.turnSpeed * dir * dt;
+      }
+
+      // Move car
+      const prevX = car.x;
+      const prevY = car.y;
+      car.x += Math.cos(car.angle) * car.speed * dt;
+      car.y += Math.sin(car.angle) * car.speed * dt;
+
+      // Keep inside canvas bounds
+      car.x = Math.max(18, Math.min(W - 18, car.x));
+      car.y = Math.max(18, Math.min(H - 18, car.y));
+
+      // Fuel consumption (60 units total)
+      const movingDist = Math.hypot(car.x - prevX, car.y - prevY);
+      if (movingDist > 0.1) {
+        // Consumes fuel based on distance & off-road penalty
+        const burnRate = onRoad ? 0.022 : 0.036;
+        fuel = Math.max(0, fuel - movingDist * burnRate);
+        score += movingDist * 0.12;
+
+        // Spawn dust particles
+        if (Math.random() < 0.65) {
+          dustParticles.push({
+            x: car.x - Math.cos(car.angle) * 14 + (Math.random() - 0.5) * 6,
+            y: car.y - Math.sin(car.angle) * 14 + (Math.random() - 0.5) * 6,
+            r: 3 + Math.random() * 4,
+            alpha: 0.65
+          });
+        }
+      }
+
+      // Update dust particles
+      for (let i = dustParticles.length - 1; i >= 0; i--) {
+        dustParticles[i].r += 8 * dt;
+        dustParticles[i].alpha -= 1.1 * dt;
+        if (dustParticles[i].alpha <= 0) {
+          dustParticles.splice(i, 1);
+        }
+      }
+
+      // Checkpoints
+      for (const cp of checkpoints) {
+        if (!cp.collected && Math.hypot(car.x - cp.x, car.y - cp.y) < 28) {
+          cp.collected = true;
+          score += cp.points;
+        }
+      }
+
+      // Check finish line
+      if (
+        car.x >= finishLine.x - finishLine.width / 2 &&
+        car.x <= finishLine.x + finishLine.width / 2 &&
+        Math.abs(car.y - finishLine.y) <= finishLine.height / 2
+      ) {
+        score += Math.round(fuel * 10);
+        gameState = "won";
+      } else if (fuel <= 0 && Math.abs(car.speed) < 5) {
+        fuel = 0;
+        gameState = "lost";
+      }
+
+      updateHUD();
+    }
+
+    function drawDesert() {
+      // Base sand
+      ctx.fillStyle = "#e3b778";
+      ctx.fillRect(0, 0, W, H);
+
+      // Subtle sand dunes / ripples
+      ctx.strokeStyle = "rgba(194, 141, 72, 0.35)";
+      ctx.lineWidth = 3;
+      for (let y = 40; y < H; y += 85) {
+        ctx.beginPath();
+        for (let x = 0; x <= W; x += 40) {
+          const wave = Math.sin((x + y) * 0.015) * 10;
+          if (x === 0) ctx.moveTo(x, y + wave);
+          else ctx.lineTo(x, y + wave);
+        }
+        ctx.stroke();
+      }
+    }
+
+    function drawRoad() {
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+
+      // Road border
+      ctx.strokeStyle = "#9e6b3b";
+      ctx.lineWidth = ROAD_WIDTH + 8;
+      for (const seg of roadSegments) {
+        ctx.beginPath();
+        ctx.moveTo(seg[0].x, seg[0].y);
+        for (let i = 1; i < seg.length; i++) ctx.lineTo(seg[i].x, seg[i].y);
+        ctx.stroke();
+      }
+
+      // Road surface
+      ctx.strokeStyle = "#c9965b";
+      ctx.lineWidth = ROAD_WIDTH;
+      for (const seg of roadSegments) {
+        ctx.beginPath();
+        ctx.moveTo(seg[0].x, seg[0].y);
+        for (let i = 1; i < seg.length; i++) ctx.lineTo(seg[i].x, seg[i].y);
+        ctx.stroke();
+      }
+
+      // Center dashed line
+      ctx.strokeStyle = "rgba(255, 240, 200, 0.5)";
+      ctx.lineWidth = 2;
+      ctx.setLineDash([12, 12]);
+      for (const seg of roadSegments) {
+        ctx.beginPath();
+        ctx.moveTo(seg[0].x, seg[0].y);
+        for (let i = 1; i < seg.length; i++) ctx.lineTo(seg[i].x, seg[i].y);
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
+    }
+
+    function drawFinishLine() {
+      const cols = 2;
+      const rows = 8;
+      const cellW = finishLine.width / cols;
+      const cellH = finishLine.height / rows;
+      const startX = finishLine.x - finishLine.width / 2;
+      const startY = finishLine.y - finishLine.height / 2;
+
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          ctx.fillStyle = (r + c) % 2 === 0 ? "#ffffff" : "#1a1a1a";
+          ctx.fillRect(startX + c * cellW, startY + r * cellH, cellW, cellH);
+        }
+      }
+    }
+
+    function drawScenery() {
+      // Rocks
+      for (const rock of rocks) {
+        ctx.fillStyle = "#8c6d53";
+        ctx.beginPath();
+        ctx.ellipse(rock.x, rock.y, rock.rx, rock.ry, 0.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#a38265";
+        ctx.beginPath();
+        ctx.ellipse(rock.x - 3, rock.y - 3, rock.rx * 0.6, rock.ry * 0.5, 0.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Cacti
+      for (const c of cacti) {
+        ctx.fillStyle = "#3e7a3e";
+        ctx.beginPath();
+        ctx.arc(c.x, c.y, c.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#569e56";
+        ctx.beginPath();
+        ctx.arc(c.x - 3, c.y - 3, c.r * 0.45, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Checkpoints
+      for (const cp of checkpoints) {
+        if (cp.collected) continue;
+        ctx.fillStyle = "#ffd700";
+        ctx.beginPath();
+        ctx.arc(cp.x, cp.y, 9, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "#8a5a00";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+    }
+
+    function drawDust() {
+      for (const p of dustParticles) {
+        ctx.fillStyle = `rgba(218, 175, 118, ${p.alpha})`;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    function drawYellowCar() {
+      ctx.save();
+      ctx.translate(car.x, car.y);
+      ctx.rotate(car.angle);
+
+      // Shadow
+      ctx.fillStyle = "rgba(0, 0, 0, 0.25)";
+      ctx.fillRect(-car.width / 2 + 2, -car.height / 2 + 3, car.width, car.height);
+
+      // Wheels
+      ctx.fillStyle = "#1f1f1f";
+      ctx.fillRect(-12, -10, 7, 3);
+      ctx.fillRect(5, -10, 7, 3);
+      ctx.fillRect(-12, 7, 7, 3);
+      ctx.fillRect(5, 7, 7, 3);
+
+      // Yellow car body
+      ctx.fillStyle = "#ffd400";
+      ctx.strokeStyle = "#b88600";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(-car.width / 2, -car.height / 2, car.width, car.height, 4);
+      ctx.fill();
+      ctx.stroke();
+
+      // Windshield & rear window
+      ctx.fillStyle = "#2b4257";
+      ctx.fillRect(2, -car.height / 2 + 3, 6, car.height - 6);
+      ctx.fillRect(-10, -car.height / 2 + 3, 4, car.height - 6);
+
+      // Headlights
+      ctx.fillStyle = "#fff9c4";
+      ctx.fillRect(car.width / 2 - 2, -car.height / 2 + 2, 2, 3);
+      ctx.fillRect(car.width / 2 - 2, car.height / 2 - 5, 2, 3);
+
+      ctx.restore();
+    }
+
+    function drawOverlay() {
+      if (gameState === "playing") return;
+
+      ctx.fillStyle = "rgba(25, 15, 8, 0.72)";
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.textAlign = "center";
+      ctx.fillStyle = gameState === "won" ? "#ffd400" : "#ff6b4a";
+      ctx.font = "bold 44px Segoe UI, sans-serif";
+      ctx.fillText(gameState === "won" ? "FINISH!" : "OUT OF FUEL!", W / 2, H / 2 - 36);
+
+      ctx.fillStyle = "#fff7e6";
+      ctx.font = "20px Segoe UI, sans-serif";
+      ctx.fillText(
+        `Score: ${Math.floor(score)}   |   Time: ${elapsedTime.toFixed(1)}s   |   Fuel Left: ${fuel.toFixed(1)}`,
+        W / 2,
+        H / 2 + 12
+      );
+
+      ctx.fillStyle = "#e6b873";
+      ctx.font = "16px Segoe UI, sans-serif";
+      ctx.fillText("Press R or click Restart to play again", W / 2, H / 2 + 52);
+    }
+
+    function render() {
+      drawDesert();
+      drawRoad();
+      drawFinishLine();
+      drawScenery();
+      drawDust();
+      drawYellowCar();
+      drawOverlay();
+    }
+
+    function gameLoop(timestamp) {
+      if (!lastTimestamp) lastTimestamp = timestamp;
+      const dt = Math.min(0.05, (timestamp - lastTimestamp) / 1000);
+      lastTimestamp = timestamp;
+
+      update(dt);
+      render();
+      requestAnimationFrame(gameLoop);
+    }
+
+    window.addEventListener("keydown", (e) => {
+      keys[e.code] = true;
+      if (e.code === "KeyR") {
+        resetGame();
+      }
+      if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(e.code)) {
+        e.preventDefault();
+      }
+    });
+
+    window.addEventListener("keyup", (e) => {
+      keys[e.code] = false;
+    });
+
+    restartBtn.addEventListener("click", resetGame);
+
+    resetGame();
+    requestAnimationFrame(gameLoop);
+  </script>
+</body>
+</html>
