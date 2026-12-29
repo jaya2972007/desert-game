@@ -179,6 +179,7 @@
         <button id="level2Btn" type="button" disabled style="background:#5c442c; color:#a89078; border:none; border-radius:8px; padding:9px 14px; font-size:14px; font-weight:700; cursor:not-allowed;">Level 2 (Locked)</button>
         <button id="level3Btn" type="button" disabled style="background:#5c442c; color:#a89078; border:none; border-radius:8px; padding:9px 14px; font-size:14px; font-weight:700; cursor:not-allowed;">Level 3 (Locked)</button>
         <button id="level4Btn" type="button" disabled style="background:#5c442c; color:#a89078; border:none; border-radius:8px; padding:9px 14px; font-size:14px; font-weight:700; cursor:not-allowed;">Level 4 (Locked)</button>
+        <button id="level5Btn" type="button" disabled style="background:#5c442c; color:#a89078; border:none; border-radius:8px; padding:9px 14px; font-size:14px; font-weight:700; cursor:not-allowed;">Level 5 (Locked)</button>
         <button id="restartBtn" type="button">Retry (R)</button>
       </div>
     </div>
@@ -213,6 +214,7 @@
     const level2Btn = document.getElementById("level2Btn");
     const level3Btn = document.getElementById("level3Btn");
     const level4Btn = document.getElementById("level4Btn");
+    const level5Btn = document.getElementById("level5Btn");
     const forkPrompt = document.getElementById("forkPrompt");
     const chooseSandBtn = document.getElementById("chooseSandBtn");
     const chooseRockBtn = document.getElementById("chooseRockBtn");
@@ -450,6 +452,7 @@
     let level2Unlocked = false;
     let level3Unlocked = false;
     let level4Unlocked = false;
+    let level5Unlocked = false;
     let dustParticles = [];
     let floatingTexts = [];
     let lastTimestamp = 0;
@@ -766,6 +769,13 @@
               level4Btn.style.background = "#2ecc71";
               level4Btn.style.color = "#13291a";
               level4Btn.style.cursor = "pointer";
+            } else if (currentLevel === 4 && !level5Unlocked) {
+              level5Unlocked = true;
+              level5Btn.disabled = false;
+              level5Btn.textContent = "Play Level 5";
+              level5Btn.style.background = "#2ecc71";
+              level5Btn.style.color = "#13291a";
+              level5Btn.style.cursor = "pointer";
             }
           } else if (seg.nextFork) {
             activeFork = seg.nextFork;
@@ -1219,6 +1229,8 @@
         ? "Level 3 Unlocked! Click 'Play Level 3' or press R to Retry"
         : gameState === "won" && currentLevel === 3
         ? "Level 4 Unlocked! Click 'Play Level 4' or press R to Retry"
+        : gameState === "won" && currentLevel === 4
+        ? "Level 5 Unlocked! Click 'Play Level 5' or press R to Retry"
         : "Press R or click Retry to play again";
       ctx.fillText(actionHint, W / 2, H / 2 + 52);
     }
@@ -1309,6 +1321,12 @@
     level4Btn.addEventListener("click", () => {
       if (!level4Unlocked) return;
       currentLevel = 4;
+      segments = level3Segments;
+      resetGame();
+    });
+    level5Btn.addEventListener("click", () => {
+      if (!level5Unlocked) return;
+      currentLevel = 5;
       segments = level3Segments;
       resetGame();
     });
