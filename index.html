@@ -460,6 +460,7 @@
     let shortcut3Unlocked = false;
     let pad1Triggered = false;
     let pad2Triggered = false;
+    let lockedRockCost = 20;
     const steerKeys = {};
     let isDragging = false;
     let dragStartY = 0;
@@ -492,6 +493,11 @@
       updateHUD();
     }
 
+    function isStormActive() {
+      if (currentLevel !== 4) return false;
+      return (elapsedTime % 13) >= 8;
+    }
+
     function enterSegment(key) {
       currentSegmentKey = key;
       waypointIndex = 1;
@@ -501,6 +507,8 @@
       let cost = seg.fuelCost;
       if (currentLevel === 3 && ((key === "fork2_rock" && shortcut2Unlocked) || (key === "fork3_rock" && shortcut3Unlocked))) {
         cost = 14;
+      } else if (currentLevel === 4 && seg.type === "rock") {
+        cost = lockedRockCost;
       }
       chargeFuel(cost, startPt.x, startPt.y);
       if (gameState !== "lost") {
@@ -686,19 +694,30 @@
       }
 
       if (currentLevel === 4) {
+        const storm = isStormActive();
         // Wind corridor background
-        ctx.fillStyle = "#cfa068";
+        ctx.fillStyle = storm ? "#a87948" : "#cfa068";
         ctx.fillRect(0, 0, W, H);
 
         // Wind streaks across exposed lower half
-        ctx.strokeStyle = "rgba(255, 255, 255, 0.35)";
-        ctx.lineWidth = 2;
+        ctx.strokeStyle = storm ? "rgba(255, 255, 255, 0.65)" : "rgba(255, 255, 255, 0.3)";
+        ctx.lineWidth = storm ? 3 : 2;
         for (let y = 340; y < H - 30; y += 38) {
           ctx.beginPath();
           ctx.moveTo(40, y);
           ctx.lineTo(W - 40, y - 12);
           ctx.stroke();
         }
+
+        // Weather badge
+        ctx.fillStyle = storm ? "rgba(180, 45, 25, 0.88)" : "rgba(30, 85, 50, 0.85)";
+        ctx.beginPath();
+        ctx.roundRect(14, 14, 145, 28, 6);
+        ctx.fill();
+        ctx.fillStyle = "#fff7e6";
+        ctx.font = "bold 13px Segoe UI, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(storm ? "STORM (+3 Exposed)" : "CLEAR SKY", 86, 33);
         return;
       }
 
@@ -754,7 +773,8 @@
             const sandCost = currentLevel >= 3 ? 14 : 20;
             const rockCost = currentLevel === 3
               ? ((activeFork === 2 && shortcut2Unlocked) || (activeFork === 3 && shortcut3Unlocked) ? 14 : 20)
-              : currentLevel === 4 ? 20 : 30;
+              : currentLevel === 4 ? (isStormActive() ? 23 : 20) : 30;
+            lockedRockCost = rockCost;
             chooseSandBtn.textContent = currentLevel === 4
               ? `[A] Sheltered Lane (-${sandCost} Fuel)`
               : `[A] Slow Sand (-${sandCost} Fuel)`;
@@ -817,19 +837,30 @@
       }
 
       if (currentLevel === 4) {
+        const storm = isStormActive();
         // Wind corridor background
-        ctx.fillStyle = "#cfa068";
+        ctx.fillStyle = storm ? "#a87948" : "#cfa068";
         ctx.fillRect(0, 0, W, H);
 
         // Wind streaks across exposed lower half
-        ctx.strokeStyle = "rgba(255, 255, 255, 0.35)";
-        ctx.lineWidth = 2;
+        ctx.strokeStyle = storm ? "rgba(255, 255, 255, 0.65)" : "rgba(255, 255, 255, 0.3)";
+        ctx.lineWidth = storm ? 3 : 2;
         for (let y = 340; y < H - 30; y += 38) {
           ctx.beginPath();
           ctx.moveTo(40, y);
           ctx.lineTo(W - 40, y - 12);
           ctx.stroke();
         }
+
+        // Weather badge
+        ctx.fillStyle = storm ? "rgba(180, 45, 25, 0.88)" : "rgba(30, 85, 50, 0.85)";
+        ctx.beginPath();
+        ctx.roundRect(14, 14, 145, 28, 6);
+        ctx.fill();
+        ctx.fillStyle = "#fff7e6";
+        ctx.font = "bold 13px Segoe UI, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(storm ? "STORM (+3 Exposed)" : "CLEAR SKY", 86, 33);
         return;
       }
 
@@ -1051,19 +1082,30 @@
       }
 
       if (currentLevel === 4) {
+        const storm = isStormActive();
         // Wind corridor background
-        ctx.fillStyle = "#cfa068";
+        ctx.fillStyle = storm ? "#a87948" : "#cfa068";
         ctx.fillRect(0, 0, W, H);
 
         // Wind streaks across exposed lower half
-        ctx.strokeStyle = "rgba(255, 255, 255, 0.35)";
-        ctx.lineWidth = 2;
+        ctx.strokeStyle = storm ? "rgba(255, 255, 255, 0.65)" : "rgba(255, 255, 255, 0.3)";
+        ctx.lineWidth = storm ? 3 : 2;
         for (let y = 340; y < H - 30; y += 38) {
           ctx.beginPath();
           ctx.moveTo(40, y);
           ctx.lineTo(W - 40, y - 12);
           ctx.stroke();
         }
+
+        // Weather badge
+        ctx.fillStyle = storm ? "rgba(180, 45, 25, 0.88)" : "rgba(30, 85, 50, 0.85)";
+        ctx.beginPath();
+        ctx.roundRect(14, 14, 145, 28, 6);
+        ctx.fill();
+        ctx.fillStyle = "#fff7e6";
+        ctx.font = "bold 13px Segoe UI, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(storm ? "STORM (+3 Exposed)" : "CLEAR SKY", 86, 33);
         return;
       }
 
