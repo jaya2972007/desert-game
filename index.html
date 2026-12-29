@@ -174,7 +174,10 @@
           </div>
         </div>
       </div>
-      <button id="restartBtn" type="button">Restart (R)</button>
+      <div style="display:flex; gap:10px; align-items:center;">
+        <button id="level2Btn" type="button" disabled style="background:#5c442c; color:#a89078; border:none; border-radius:8px; padding:9px 14px; font-size:14px; font-weight:700; cursor:not-allowed;">Level 2 (Locked)</button>
+        <button id="restartBtn" type="button">Retry (R)</button>
+      </div>
     </div>
 
     <div class="canvas-container">
@@ -203,6 +206,7 @@
     const fuelEl = document.getElementById("fuelVal");
     const fuelBarEl = document.getElementById("fuelBar");
     const restartBtn = document.getElementById("restartBtn");
+    const level2Btn = document.getElementById("level2Btn");
     const forkPrompt = document.getElementById("forkPrompt");
     const chooseSandBtn = document.getElementById("chooseSandBtn");
     const chooseRockBtn = document.getElementById("chooseRockBtn");
@@ -238,7 +242,7 @@
       },
       shared2: {
         type: "shared",
-        fuelCost: 5,
+        fuelCost: 0,
         speed: 170,
         points: [{ x: 455, y: 300 }, { x: 525, y: 300 }],
         nextFork: 2
@@ -259,7 +263,7 @@
       },
       shared3: {
         type: "shared",
-        fuelCost: 5,
+        fuelCost: 0,
         speed: 170,
         points: [{ x: 820, y: 300 }, { x: 905, y: 300 }],
         isFinish: true
@@ -296,6 +300,8 @@
     let currentSegmentKey;
     let waypointIndex;
     let activeFork = null;
+    let currentLevel = 1;
+    let level2Unlocked = false;
     let dustParticles = [];
     let floatingTexts = [];
     let lastTimestamp = 0;
@@ -305,6 +311,7 @@
     }
 
     function chargeFuel(amount, x, y) {
+      if (amount <= 0) return;
       fuel -= amount;
       spawnFloatingText(x, y - 24, `-${amount} Fuel`, "#ff6b4a");
       if (fuel <= 0) {
@@ -419,6 +426,14 @@
           if (seg.isFinish) {
             score += fuel * 5;
             gameState = "won";
+            if (currentLevel === 1 && !level2Unlocked) {
+              level2Unlocked = true;
+              level2Btn.disabled = false;
+              level2Btn.textContent = "Play Level 2";
+              level2Btn.style.background = "#2ecc71";
+              level2Btn.style.color = "#13291a";
+              level2Btn.style.cursor = "pointer";
+            }
           } else if (seg.nextFork) {
             activeFork = seg.nextFork;
             gameState = "choosing";
@@ -506,8 +521,8 @@
 
       ctx.fillStyle = "#fff7e6";
       ctx.fillText("Shared (-5)", 122, 265);
-      ctx.fillText("Shared (-5)", 490, 265);
-      ctx.fillText("Shared (-5)", 858, 265);
+      ctx.fillText("Shared (0)", 490, 265);
+      ctx.fillText("Shared (0)", 858, 265);
 
       ctx.fillStyle = "#4a2e00";
       ctx.fillText("Slow Sand (-20)", 325, 120);
@@ -637,7 +652,10 @@
 
       ctx.fillStyle = "#e6b873";
       ctx.font = "16px Segoe UI, sans-serif";
-      ctx.fillText("Press R or click Restart to play again", W / 2, H / 2 + 52);
+      const actionHint = gameState === "won" && currentLevel === 1
+        ? "Level 2 Unlocked! Click 'Play Level 2' or press R to Retry"
+        : "Press R or click Retry to play again";
+      ctx.fillText(actionHint, W / 2, H / 2 + 52);
     }
 
     function render() {
@@ -682,6 +700,15 @@
     chooseSandBtn.addEventListener("click", () => chooseBranch("sand"));
     chooseRockBtn.addEventListener("click", () => chooseBranch("rock"));
     restartBtn.addEventListener("click", resetGame);
+    level2Btn.addEventListener("click", () => {
+      if (!level2Unlocked) return;
+      currentLevel = 2;
+      segments.fork1_sand.speed = 135;
+      segments.fork2_sand.speed = 135;
+      segments.fork1_rock.speed = 270;
+      segments.fork2_rock.speed = 270;
+      resetGame();
+    });
 
     resetGame();
     requestAnimationFrame(gameLoop);
