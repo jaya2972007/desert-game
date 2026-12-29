@@ -636,24 +636,44 @@
 
       // Check rock collisions (once per rock contact: -3 fuel & slow car)
       if (currentLevel === 3) {
-        // Draw drive-over pads on the first two cheap (sand) roads
+        // Draw drive-over pads on the first two cheap (sand) roads with matching gate symbols
         const pads = [
-          { x: 230, y: 155, active: pad1Triggered },
-          { x: 490, y: 140, active: pad2Triggered }
+          { x: 230, y: 155, active: pad1Triggered, symbol: "◆", color: "#00e5ff" },
+          { x: 490, y: 140, active: pad2Triggered, symbol: "★", color: "#ff4dff" }
         ];
         for (const pad of pads) {
           ctx.fillStyle = pad.active ? "#2ecc71" : "#f5b922";
-          ctx.strokeStyle = "#1f140a";
-          ctx.lineWidth = 2;
+          ctx.strokeStyle = pad.color;
+          ctx.lineWidth = 2.5;
           ctx.beginPath();
-          ctx.roundRect(pad.x - 14, pad.y - 10, 28, 20, 4);
+          ctx.roundRect(pad.x - 15, pad.y - 11, 30, 22, 4);
           ctx.fill();
           ctx.stroke();
 
           ctx.fillStyle = "#1f140a";
-          ctx.font = "bold 11px Segoe UI, sans-serif";
+          ctx.font = "bold 13px Segoe UI, sans-serif";
           ctx.textAlign = "center";
-          ctx.fillText(">>", pad.x, pad.y + 4);
+          ctx.fillText(pad.symbol, pad.x, pad.y + 4);
+        }
+
+        // Draw matching gate symbols at Fork 2 and Fork 3
+        const gates = [
+          { x: 390, y: 300, symbol: "◆", color: "#00e5ff", unlocked: shortcut2Unlocked },
+          { x: 650, y: 300, symbol: "★", color: "#ff4dff", unlocked: shortcut3Unlocked }
+        ];
+        for (const gate of gates) {
+          ctx.fillStyle = gate.unlocked ? "#2ecc71" : "rgba(25, 15, 8, 0.85)";
+          ctx.strokeStyle = gate.color;
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.arc(gate.x, gate.y - 26, 12, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = gate.unlocked ? "#1f140a" : gate.color;
+          ctx.font = "bold 13px Segoe UI, sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText(gate.symbol, gate.x, gate.y - 21);
         }
       }
 
@@ -719,24 +739,44 @@
 
     function drawDesert() {
       if (currentLevel === 3) {
-        // Draw drive-over pads on the first two cheap (sand) roads
+        // Draw drive-over pads on the first two cheap (sand) roads with matching gate symbols
         const pads = [
-          { x: 230, y: 155, active: pad1Triggered },
-          { x: 490, y: 140, active: pad2Triggered }
+          { x: 230, y: 155, active: pad1Triggered, symbol: "◆", color: "#00e5ff" },
+          { x: 490, y: 140, active: pad2Triggered, symbol: "★", color: "#ff4dff" }
         ];
         for (const pad of pads) {
           ctx.fillStyle = pad.active ? "#2ecc71" : "#f5b922";
-          ctx.strokeStyle = "#1f140a";
-          ctx.lineWidth = 2;
+          ctx.strokeStyle = pad.color;
+          ctx.lineWidth = 2.5;
           ctx.beginPath();
-          ctx.roundRect(pad.x - 14, pad.y - 10, 28, 20, 4);
+          ctx.roundRect(pad.x - 15, pad.y - 11, 30, 22, 4);
           ctx.fill();
           ctx.stroke();
 
           ctx.fillStyle = "#1f140a";
-          ctx.font = "bold 11px Segoe UI, sans-serif";
+          ctx.font = "bold 13px Segoe UI, sans-serif";
           ctx.textAlign = "center";
-          ctx.fillText(">>", pad.x, pad.y + 4);
+          ctx.fillText(pad.symbol, pad.x, pad.y + 4);
+        }
+
+        // Draw matching gate symbols at Fork 2 and Fork 3
+        const gates = [
+          { x: 390, y: 300, symbol: "◆", color: "#00e5ff", unlocked: shortcut2Unlocked },
+          { x: 650, y: 300, symbol: "★", color: "#ff4dff", unlocked: shortcut3Unlocked }
+        ];
+        for (const gate of gates) {
+          ctx.fillStyle = gate.unlocked ? "#2ecc71" : "rgba(25, 15, 8, 0.85)";
+          ctx.strokeStyle = gate.color;
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.arc(gate.x, gate.y - 26, 12, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = gate.unlocked ? "#1f140a" : gate.color;
+          ctx.font = "bold 13px Segoe UI, sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText(gate.symbol, gate.x, gate.y - 21);
         }
       }
 
@@ -914,24 +954,44 @@
       }
 
       if (currentLevel === 3) {
-        // Draw drive-over pads on the first two cheap (sand) roads
+        // Draw drive-over pads on the first two cheap (sand) roads with matching gate symbols
         const pads = [
-          { x: 230, y: 155, active: pad1Triggered },
-          { x: 490, y: 140, active: pad2Triggered }
+          { x: 230, y: 155, active: pad1Triggered, symbol: "◆", color: "#00e5ff" },
+          { x: 490, y: 140, active: pad2Triggered, symbol: "★", color: "#ff4dff" }
         ];
         for (const pad of pads) {
           ctx.fillStyle = pad.active ? "#2ecc71" : "#f5b922";
-          ctx.strokeStyle = "#1f140a";
-          ctx.lineWidth = 2;
+          ctx.strokeStyle = pad.color;
+          ctx.lineWidth = 2.5;
           ctx.beginPath();
-          ctx.roundRect(pad.x - 14, pad.y - 10, 28, 20, 4);
+          ctx.roundRect(pad.x - 15, pad.y - 11, 30, 22, 4);
           ctx.fill();
           ctx.stroke();
 
           ctx.fillStyle = "#1f140a";
-          ctx.font = "bold 11px Segoe UI, sans-serif";
+          ctx.font = "bold 13px Segoe UI, sans-serif";
           ctx.textAlign = "center";
-          ctx.fillText(">>", pad.x, pad.y + 4);
+          ctx.fillText(pad.symbol, pad.x, pad.y + 4);
+        }
+
+        // Draw matching gate symbols at Fork 2 and Fork 3
+        const gates = [
+          { x: 390, y: 300, symbol: "◆", color: "#00e5ff", unlocked: shortcut2Unlocked },
+          { x: 650, y: 300, symbol: "★", color: "#ff4dff", unlocked: shortcut3Unlocked }
+        ];
+        for (const gate of gates) {
+          ctx.fillStyle = gate.unlocked ? "#2ecc71" : "rgba(25, 15, 8, 0.85)";
+          ctx.strokeStyle = gate.color;
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.arc(gate.x, gate.y - 26, 12, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = gate.unlocked ? "#1f140a" : gate.color;
+          ctx.font = "bold 13px Segoe UI, sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText(gate.symbol, gate.x, gate.y - 21);
         }
       }
 
