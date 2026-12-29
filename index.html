@@ -464,6 +464,7 @@
     let pad1Triggered = false;
     let pad2Triggered = false;
     let lockedRockCost = 20;
+    let chosenPath = [];
     const steerKeys = {};
     let isDragging = false;
     let dragStartY = 0;
@@ -513,6 +514,9 @@
       } else if (currentLevel >= 4 && seg.type === "rock") {
         cost = lockedRockCost;
       }
+      if (key.startsWith("fork")) {
+        chosenPath.push(`${seg.type === "sand" ? "Sand" : "Fast"}(-${cost})`);
+      }
       chargeFuel(cost, startPt.x, startPt.y);
       if (gameState !== "lost") {
         score += seg.type === "rock" ? 150 : seg.type === "sand" ? 100 : 50;
@@ -545,6 +549,7 @@
       shortcut3Unlocked = false;
       pad1Triggered = false;
       pad2Triggered = false;
+      chosenPath = [];
       forkPrompt.classList.remove("visible");
       enterSegment("shared1");
       updateHUD();
@@ -1293,23 +1298,29 @@
       ctx.fillStyle = "#fff7e6";
       ctx.font = "20px Segoe UI, sans-serif";
       ctx.fillText(
-        `Score: ${Math.floor(score)}   |   Time: ${elapsedTime.toFixed(1)}s   |   Fuel Left: ${fuel}`,
+        `Level ${currentLevel}  |  Score: ${Math.floor(score)}  |  Time: ${elapsedTime.toFixed(1)}s  |  Fuel: ${fuel}`,
         W / 2,
         H / 2 + 12
       );
 
+      if (gameState === "won" && chosenPath.length > 0) {
+        ctx.fillStyle = "#a8e6cf";
+        ctx.font = "14px Segoe UI, sans-serif";
+        ctx.fillText(`Winning Path: ${chosenPath.join(" -> ")}`, W / 2, H / 2 + 36);
+      }
+
       ctx.fillStyle = "#e6b873";
       ctx.font = "16px Segoe UI, sans-serif";
       const actionHint = gameState === "won" && currentLevel === 1
-        ? "Level 2 Unlocked! Click 'Play Level 2' or press R to Retry"
+        ? "Level 2 Unlocked! Click 'Play Level 2' or press R to Replay"
         : gameState === "won" && currentLevel === 2
-        ? "Level 3 Unlocked! Click 'Play Level 3' or press R to Retry"
+        ? "Level 3 Unlocked! Click 'Play Level 3' or press R to Replay"
         : gameState === "won" && currentLevel === 3
-        ? "Level 4 Unlocked! Click 'Play Level 4' or press R to Retry"
+        ? "Level 4 Unlocked! Click 'Play Level 4' or press R to Replay"
         : gameState === "won" && currentLevel === 4
-        ? "Level 5 Unlocked! Click 'Play Level 5' or press R to Retry"
-        : "Press R or click Retry to play again";
-      ctx.fillText(actionHint, W / 2, H / 2 + 52);
+        ? "Level 5 Unlocked! Click 'Play Level 5' or press R to Replay"
+        : "Press R or click Retry to Replay";
+      ctx.fillText(actionHint, W / 2, H / 2 + 64);
     }
 
     function render() {
