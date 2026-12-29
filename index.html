@@ -339,6 +339,79 @@
       { x: 750, y: 488, rx: 14, ry: 10 }
     ];
 
+    const level3Segments = {
+      shared1: {
+        type: "shared",
+        fuelCost: 4,
+        speed: 185,
+        points: [{ x: 50, y: 300 }, { x: 130, y: 300 }],
+        nextFork: 1
+      },
+      fork1_sand: {
+        type: "sand",
+        fuelCost: 14,
+        speed: 130,
+        points: [{ x: 130, y: 300 }, { x: 185, y: 155 }, { x: 275, y: 155 }, { x: 330, y: 300 }],
+        nextSegment: "shared2"
+      },
+      fork1_rock: {
+        type: "rock",
+        fuelCost: 20,
+        speed: 270,
+        points: [{ x: 130, y: 300 }, { x: 185, y: 445 }, { x: 275, y: 445 }, { x: 330, y: 300 }],
+        nextSegment: "shared2"
+      },
+      shared2: {
+        type: "shared",
+        fuelCost: 0,
+        speed: 185,
+        points: [{ x: 330, y: 300 }, { x: 390, y: 300 }],
+        nextFork: 2
+      },
+      fork2_sand: {
+        type: "sand",
+        fuelCost: 14,
+        speed: 130,
+        points: [{ x: 390, y: 300 }, { x: 445, y: 140 }, { x: 535, y: 140 }, { x: 590, y: 300 }],
+        nextSegment: "shared3"
+      },
+      fork2_rock: {
+        type: "rock",
+        fuelCost: 20,
+        speed: 270,
+        points: [{ x: 390, y: 300 }, { x: 445, y: 460 }, { x: 535, y: 460 }, { x: 590, y: 300 }],
+        nextSegment: "shared3"
+      },
+      shared3: {
+        type: "shared",
+        fuelCost: 0,
+        speed: 185,
+        points: [{ x: 590, y: 300 }, { x: 650, y: 300 }],
+        nextFork: 3
+      },
+      fork3_sand: {
+        type: "sand",
+        fuelCost: 14,
+        speed: 130,
+        points: [{ x: 650, y: 300 }, { x: 705, y: 155 }, { x: 795, y: 155 }, { x: 850, y: 300 }],
+        nextSegment: "shared4"
+      },
+      fork3_rock: {
+        type: "rock",
+        fuelCost: 20,
+        speed: 270,
+        points: [{ x: 650, y: 300 }, { x: 705, y: 445 }, { x: 795, y: 445 }, { x: 850, y: 300 }],
+        nextSegment: "shared4"
+      },
+      shared4: {
+        type: "shared",
+        fuelCost: 0,
+        speed: 185,
+        points: [{ x: 850, y: 300 }, { x: 905, y: 300 }],
+        isFinish: true
+      }
+    };
+
     let segments = level1Segments;
 
     const finishLine = { x: 895, y: 300, width: 18, height: 64 };
@@ -424,6 +497,10 @@
       }
     }
 
+    function getInitialFuel() {
+      return currentLevel === 3 ? 52 : INITIAL_FUEL;
+    }
+
     function resetGame() {
       car = {
         x: 60,
@@ -432,7 +509,7 @@
         width: 30,
         height: 16
       };
-      fuel = INITIAL_FUEL;
+      fuel = getInitialFuel();
       score = 0;
       elapsedTime = 0;
       gameState = "playing";
@@ -451,14 +528,12 @@
       scoreEl.textContent = Math.floor(score);
       timerEl.textContent = elapsedTime.toFixed(1) + "s";
       fuelEl.textContent = Math.max(0, fuel);
-      fuelBarEl.style.width = ((Math.max(0, fuel) / INITIAL_FUEL) * 100) + "%";
+      fuelBarEl.style.width = ((Math.max(0, fuel) / getInitialFuel()) * 100) + "%";
     }
 
     function chooseBranch(branchType) {
       if (gameState !== "choosing" || !activeFork) return;
-      const nextKey = activeFork === 1
-        ? (branchType === "sand" ? "fork1_sand" : "fork1_rock")
-        : (branchType === "sand" ? "fork2_sand" : "fork2_rock");
+      const nextKey = `fork${activeFork}_${branchType}`;
 
       activeFork = null;
       forkPrompt.classList.remove("visible");
@@ -576,6 +651,10 @@
           } else if (seg.nextFork) {
             activeFork = seg.nextFork;
             gameState = "choosing";
+            const sandCost = currentLevel === 3 ? 14 : 20;
+            const rockCost = currentLevel === 3 ? 20 : 30;
+            chooseSandBtn.textContent = `[A] Slow Sand (-${sandCost} Fuel)`;
+            chooseRockBtn.textContent = `[D] Fast Rock (-${rockCost} Fuel)`;
             forkPrompt.classList.add("visible");
           } else if (seg.nextSegment) {
             enterSegment(seg.nextSegment);
@@ -698,6 +777,25 @@
       // Labels for road costs
       ctx.font = "bold 12px Segoe UI, sans-serif";
       ctx.textAlign = "center";
+
+      if (currentLevel === 3) {
+        ctx.fillStyle = "#fff7e6";
+        ctx.fillText("Shared (-4)", 90, 265);
+        ctx.fillText("Shared (0)", 360, 265);
+        ctx.fillText("Shared (0)", 620, 265);
+        ctx.fillText("Shared (0)", 878, 265);
+
+        ctx.fillStyle = "#4a2e00";
+        ctx.fillText("Sand (-14)", 230, 125);
+        ctx.fillText("Sand (-14)", 490, 110);
+        ctx.fillText("Sand (-14)", 750, 125);
+
+        ctx.fillStyle = "#1f1f1f";
+        ctx.fillText("Rock (-20)", 230, 485);
+        ctx.fillText("Rock (-20)", 490, 500);
+        ctx.fillText("Rock (-20)", 750, 485);
+        return;
+      }
 
       ctx.fillStyle = "#fff7e6";
       ctx.fillText("Shared (-5)", 122, 265);
@@ -933,7 +1031,7 @@
     level3Btn.addEventListener("click", () => {
       if (!level3Unlocked) return;
       currentLevel = 3;
-      segments = level2Segments;
+      segments = level3Segments;
       resetGame();
     });
 
