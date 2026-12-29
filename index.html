@@ -453,6 +453,10 @@
     let lateralOffset = 0;
     let slowTimer = 0;
     let hitRocks = new Set();
+    let shortcut2Unlocked = false;
+    let shortcut3Unlocked = false;
+    let pad1Triggered = false;
+    let pad2Triggered = false;
     const steerKeys = {};
     let isDragging = false;
     let dragStartY = 0;
@@ -491,7 +495,11 @@
       lateralOffset = 0;
       const seg = segments[key];
       const startPt = seg.points[0];
-      chargeFuel(seg.fuelCost, startPt.x, startPt.y);
+      let cost = seg.fuelCost;
+      if (currentLevel === 3 && ((key === "fork2_rock" && shortcut2Unlocked) || (key === "fork3_rock" && shortcut3Unlocked))) {
+        cost = 14;
+      }
+      chargeFuel(cost, startPt.x, startPt.y);
       if (gameState !== "lost") {
         score += seg.type === "rock" ? 150 : seg.type === "sand" ? 100 : 50;
       }
@@ -519,6 +527,10 @@
       lateralOffset = 0;
       slowTimer = 0;
       hitRocks = new Set();
+      shortcut2Unlocked = false;
+      shortcut3Unlocked = false;
+      pad1Triggered = false;
+      pad2Triggered = false;
       forkPrompt.classList.remove("visible");
       enterSegment("shared1");
       updateHUD();
@@ -608,7 +620,43 @@
         }
       }
 
+      // Check drive-over pads on Level 3's first two cheap (sand) roads
+      if (currentLevel === 3) {
+        if (!pad1Triggered && currentSegmentKey === "fork1_sand" && Math.hypot(car.x - 230, car.y - 155) < 22) {
+          pad1Triggered = true;
+          shortcut2Unlocked = true;
+          spawnFloatingText(car.x, car.y - 28, "Fork 2 Shortcut (-14)!", "#2ecc71");
+        }
+        if (!pad2Triggered && currentSegmentKey === "fork2_sand" && Math.hypot(car.x - 490, car.y - 140) < 22) {
+          pad2Triggered = true;
+          shortcut3Unlocked = true;
+          spawnFloatingText(car.x, car.y - 28, "Fork 3 Shortcut (-14)!", "#2ecc71");
+        }
+      }
+
       // Check rock collisions (once per rock contact: -3 fuel & slow car)
+      if (currentLevel === 3) {
+        // Draw drive-over pads on the first two cheap (sand) roads
+        const pads = [
+          { x: 230, y: 155, active: pad1Triggered },
+          { x: 490, y: 140, active: pad2Triggered }
+        ];
+        for (const pad of pads) {
+          ctx.fillStyle = pad.active ? "#2ecc71" : "#f5b922";
+          ctx.strokeStyle = "#1f140a";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.roundRect(pad.x - 14, pad.y - 10, 28, 20, 4);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = "#1f140a";
+          ctx.font = "bold 11px Segoe UI, sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText(">>", pad.x, pad.y + 4);
+        }
+      }
+
       if (currentLevel === 2) {
         level2CanyonRocks.forEach((rock, idx) => {
           if (hitRocks.has(idx)) return;
@@ -652,9 +700,13 @@
             activeFork = seg.nextFork;
             gameState = "choosing";
             const sandCost = currentLevel === 3 ? 14 : 20;
-            const rockCost = currentLevel === 3 ? 20 : 30;
+            const rockCost = currentLevel === 3
+              ? ((activeFork === 2 && shortcut2Unlocked) || (activeFork === 3 && shortcut3Unlocked) ? 14 : 20)
+              : 30;
             chooseSandBtn.textContent = `[A] Slow Sand (-${sandCost} Fuel)`;
-            chooseRockBtn.textContent = `[D] Fast Rock (-${rockCost} Fuel)`;
+            chooseRockBtn.textContent = (currentLevel === 3 && rockCost === 14)
+              ? `[D] Fast Shortcut (-14 Fuel)`
+              : `[D] Fast Rock (-${rockCost} Fuel)`;
             forkPrompt.classList.add("visible");
           } else if (seg.nextSegment) {
             enterSegment(seg.nextSegment);
@@ -666,6 +718,28 @@
     }
 
     function drawDesert() {
+      if (currentLevel === 3) {
+        // Draw drive-over pads on the first two cheap (sand) roads
+        const pads = [
+          { x: 230, y: 155, active: pad1Triggered },
+          { x: 490, y: 140, active: pad2Triggered }
+        ];
+        for (const pad of pads) {
+          ctx.fillStyle = pad.active ? "#2ecc71" : "#f5b922";
+          ctx.strokeStyle = "#1f140a";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.roundRect(pad.x - 14, pad.y - 10, 28, 20, 4);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = "#1f140a";
+          ctx.font = "bold 11px Segoe UI, sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText(">>", pad.x, pad.y + 4);
+        }
+      }
+
       if (currentLevel === 2) {
         // Canyon floor
         ctx.fillStyle = "#b87b4b";
@@ -837,6 +911,28 @@
         ctx.beginPath();
         ctx.ellipse(rock.x - 3, rock.y - 3, rock.rx * 0.6, rock.ry * 0.5, 0.2, 0, Math.PI * 2);
         ctx.fill();
+      }
+
+      if (currentLevel === 3) {
+        // Draw drive-over pads on the first two cheap (sand) roads
+        const pads = [
+          { x: 230, y: 155, active: pad1Triggered },
+          { x: 490, y: 140, active: pad2Triggered }
+        ];
+        for (const pad of pads) {
+          ctx.fillStyle = pad.active ? "#2ecc71" : "#f5b922";
+          ctx.strokeStyle = "#1f140a";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.roundRect(pad.x - 14, pad.y - 10, 28, 20, 4);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = "#1f140a";
+          ctx.font = "bold 11px Segoe UI, sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText(">>", pad.x, pad.y + 4);
+        }
       }
 
       if (currentLevel === 2) {
