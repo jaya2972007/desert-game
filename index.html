@@ -175,6 +175,7 @@
         </div>
       </div>
       <div style="display:flex; gap:10px; align-items:center;">
+        <button id="level1Btn" type="button" style="background:#d99b43; color:#2b1d12; border:none; border-radius:8px; padding:9px 14px; font-size:14px; font-weight:700; cursor:pointer;">Level 1</button>
         <button id="level2Btn" type="button" disabled style="background:#5c442c; color:#a89078; border:none; border-radius:8px; padding:9px 14px; font-size:14px; font-weight:700; cursor:not-allowed;">Level 2 (Locked)</button>
         <button id="restartBtn" type="button">Retry (R)</button>
       </div>
@@ -206,6 +207,7 @@
     const fuelEl = document.getElementById("fuelVal");
     const fuelBarEl = document.getElementById("fuelBar");
     const restartBtn = document.getElementById("restartBtn");
+    const level1Btn = document.getElementById("level1Btn");
     const level2Btn = document.getElementById("level2Btn");
     const forkPrompt = document.getElementById("forkPrompt");
     const chooseSandBtn = document.getElementById("chooseSandBtn");
@@ -218,7 +220,7 @@
 
     // Waypoint graph:
     // Shared Entry (5 fuel) -> Fork 1 [Sand (20) / Rock (30)] -> Shared Middle (5 fuel) -> Fork 2 [Sand (20) / Rock (30)] -> Shared Final (5 fuel) -> Finish
-    const segments = {
+    const level1Segments = {
       shared1: {
         type: "shared",
         fuelCost: 5,
@@ -269,6 +271,73 @@
         isFinish: true
       }
     };
+
+    const level2Segments = {
+      shared1: {
+        type: "shared",
+        fuelCost: 5,
+        speed: 180,
+        points: [{ x: 60, y: 300 }, { x: 175, y: 300 }],
+        nextFork: 1
+      },
+      fork1_sand: {
+        type: "sand",
+        fuelCost: 20,
+        speed: 125,
+        points: [{ x: 175, y: 300 }, { x: 245, y: 140 }, { x: 395, y: 140 }, { x: 465, y: 300 }],
+        nextSegment: "shared2"
+      },
+      fork1_rock: {
+        type: "rock",
+        fuelCost: 30,
+        speed: 265,
+        points: [{ x: 175, y: 300 }, { x: 255, y: 460 }, { x: 395, y: 460 }, { x: 465, y: 300 }],
+        nextSegment: "shared2"
+      },
+      shared2: {
+        type: "shared",
+        fuelCost: 0,
+        speed: 180,
+        points: [{ x: 465, y: 300 }, { x: 530, y: 300 }],
+        nextFork: 2
+      },
+      fork2_sand: {
+        type: "sand",
+        fuelCost: 20,
+        speed: 125,
+        points: [{ x: 530, y: 300 }, { x: 605, y: 140 }, { x: 755, y: 140 }, { x: 825, y: 300 }],
+        nextSegment: "shared3"
+      },
+      fork2_rock: {
+        type: "rock",
+        fuelCost: 30,
+        speed: 265,
+        points: [{ x: 530, y: 300 }, { x: 605, y: 460 }, { x: 755, y: 460 }, { x: 825, y: 300 }],
+        nextSegment: "shared3"
+      },
+      shared3: {
+        type: "shared",
+        fuelCost: 0,
+        speed: 180,
+        points: [{ x: 825, y: 300 }, { x: 905, y: 300 }],
+        isFinish: true
+      }
+    };
+
+    const level2CanyonRocks = [
+      // Rocks flanking the passable gaps on Fork 1 Fast Rock
+      { x: 245, y: 425, rx: 14, ry: 11 },
+      { x: 290, y: 488, rx: 16, ry: 12 },
+      { x: 345, y: 432, rx: 15, ry: 11 },
+      { x: 390, y: 490, rx: 14, ry: 10 },
+      // Rocks flanking the passable gaps on Fork 2 Fast Rock
+      { x: 600, y: 425, rx: 15, ry: 11 },
+      { x: 650, y: 488, rx: 16, ry: 12 },
+      { x: 705, y: 432, rx: 15, ry: 11 },
+      { x: 750, y: 488, rx: 14, ry: 10 }
+    ];
+
+    let segments = level1Segments;
 
     const finishLine = { x: 895, y: 300, width: 18, height: 64 };
 
@@ -448,6 +517,31 @@
     }
 
     function drawDesert() {
+      if (currentLevel === 2) {
+        // Canyon floor
+        ctx.fillStyle = "#b87b4b";
+        ctx.fillRect(0, 0, W, H);
+
+        // Canyon cliff walls top & bottom
+        ctx.fillStyle = "#6e3f24";
+        ctx.fillRect(0, 0, W, 42);
+        ctx.fillRect(0, H - 42, W, 42);
+
+        // Canyon ridge lines
+        ctx.strokeStyle = "rgba(74, 40, 20, 0.45)";
+        ctx.lineWidth = 4;
+        for (let y = 80; y < H - 60; y += 110) {
+          ctx.beginPath();
+          for (let x = 0; x <= W; x += 40) {
+            const wave = Math.sin((x + y) * 0.02) * 8;
+            if (x === 0) ctx.moveTo(x, y + wave);
+            else ctx.lineTo(x, y + wave);
+          }
+          ctx.stroke();
+        }
+        return;
+      }
+
       ctx.fillStyle = "#e3b778";
       ctx.fillRect(0, 0, W, H);
 
@@ -500,6 +594,22 @@
       for (let i = 1; i < seg.points.length; i++) ctx.lineTo(seg.points[i].x, seg.points[i].y);
       ctx.stroke();
       ctx.setLineDash([]);
+
+      // In Level 2, mark passable gaps on the faster rock branches with tyre tracks
+      if (currentLevel === 2 && seg.type === "rock") {
+        ctx.strokeStyle = "rgba(42, 34, 28, 0.65)";
+        ctx.lineWidth = 3;
+        ctx.setLineDash([8, 6]);
+        for (const offset of [-7, 7]) {
+          ctx.beginPath();
+          ctx.moveTo(seg.points[0].x, seg.points[0].y + offset);
+          for (let i = 1; i < seg.points.length; i++) {
+            ctx.lineTo(seg.points[i].x, seg.points[i].y + offset);
+          }
+          ctx.stroke();
+        }
+        ctx.setLineDash([]);
+      }
     }
 
     function drawRoadAndLabels() {
@@ -559,6 +669,19 @@
         ctx.beginPath();
         ctx.ellipse(rock.x - 3, rock.y - 3, rock.rx * 0.6, rock.ry * 0.5, 0.2, 0, Math.PI * 2);
         ctx.fill();
+      }
+
+      if (currentLevel === 2) {
+        for (const rock of level2CanyonRocks) {
+          ctx.fillStyle = "#5c4a3e";
+          ctx.beginPath();
+          ctx.ellipse(rock.x, rock.y, rock.rx, rock.ry, 0.3, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#7a6456";
+          ctx.beginPath();
+          ctx.ellipse(rock.x - 2, rock.y - 2, rock.rx * 0.55, rock.ry * 0.45, 0.3, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
 
       for (const c of cacti) {
@@ -700,13 +823,15 @@
     chooseSandBtn.addEventListener("click", () => chooseBranch("sand"));
     chooseRockBtn.addEventListener("click", () => chooseBranch("rock"));
     restartBtn.addEventListener("click", resetGame);
+    level1Btn.addEventListener("click", () => {
+      currentLevel = 1;
+      segments = level1Segments;
+      resetGame();
+    });
     level2Btn.addEventListener("click", () => {
       if (!level2Unlocked) return;
       currentLevel = 2;
-      segments.fork1_sand.speed = 135;
-      segments.fork2_sand.speed = 135;
-      segments.fork1_rock.speed = 270;
-      segments.fork2_rock.speed = 270;
+      segments = level2Segments;
       resetGame();
     });
 
